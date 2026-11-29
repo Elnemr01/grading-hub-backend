@@ -1,4 +1,6 @@
 import { configDotenv } from 'dotenv';
+configDotenv();
+import './config/cloudinary.ts';
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import express from 'express';
 import cookieParser from 'cookie-parser';
@@ -15,7 +17,6 @@ import connectDB from './config/connectDB.ts';
 
 
 
-configDotenv();
 connectDB();
 
 
