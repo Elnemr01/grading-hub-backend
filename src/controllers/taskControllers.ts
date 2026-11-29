@@ -103,6 +103,7 @@ export const getAllTasks = ErrorHandler(async (req: Request, res: Response) => {
     const payload = req.user as JwtPayload & { id: string };
     const userRole = await User.findById(payload.id).select('role');
 
+    
     if(userRole?.role === "admin") {
         const tasks = await Task.find().skip(skip).limit(taskLimit);
         return res.status(200).json(createResponse(tasks, "Tasks fetched successfully", ErrorStatus.success));
