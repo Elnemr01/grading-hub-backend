@@ -10,3 +10,12 @@ export type Payload = {
     id: string;
     email: string;
 }
+
+
+export type fileType = {
+    filename: string;
+    path: string;
+    originalname: string;
+    mimetype: string;
+    size: number;
+}
