@@ -15,22 +15,11 @@ export const validateDoctorRole = async (req: Request, res: Response, next: Next
         return res.status(401).json(createResponse(null, "Unauthorized", ErrorStatus.fail));
     }
 
-    if (typeof decoded === "string") {
-        return res.status(401).json(
-            createResponse(null, "Unauthorized", ErrorStatus.fail)
-        );
-
-    }
-    
-    const payload = decoded as JwtPayload & { id: string };
-    const user = await User.findById(payload.id);
-
+    const user = await User.findById(decoded.id);
 
     if(user?.role !== "admin") {
         return res.status(403).json(createResponse(null, "Forbidden: You do not have the required role", ErrorStatus.fail));
     }
-
-    
 
     next();
 }
