@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 
 export type AppError= {
     status?: string;
@@ -26,3 +27,11 @@ export type SubmissionFilter = {
     status?: string;
     grade?: number;
 } | {}
+
+
+export type PopulatedTask = {
+    _id: mongoose.Types.ObjectId;
+    title: string;
+    deadline: Date;
+    maxGrade: number;
+};

@@ -5,7 +5,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { ErrorStatus } from "../utlis/errorStatus.ts";
 import User from "../models/UserSchema.ts";
 import Submission from "../models/SubmissionSchema.ts";
-import type { Payload, SubmissionFilter } from "../types/types.ts";
+import type { Payload, PopulatedTask, SubmissionFilter } from "../types/types.ts";
 import { deleteFile } from "../utlis/cloundinaryHelpers.ts";
 import mongoose from "mongoose";
 
@@ -15,7 +15,7 @@ import mongoose from "mongoose";
 
 export const getAllSubmissions = ErrorHandler(async (req : Request, res : Response)=> {
 
-    const {limit ,page,studentId,taskId,status,grade,deadline}=req.query;
+    const {limit ,page,studentId,taskId,status,grade}=req.query;
     const limitNum = parseInt(limit as string) || 10;
     const pageNum = parseInt(page as string) || 1;
     const skip = (pageNum - 1) * limitNum;
@@ -35,7 +35,7 @@ export const getAllSubmissions = ErrorHandler(async (req : Request, res : Respon
         grade: grade || undefined,
     }
 
-    const submissions = await Submission.find(filter).populate('task')
+    const submissions = await Submission.find().populate('task')
     .populate('student').skip(skip).limit(limitNum);
 
     return res.status(200).json(createResponse(submissions, "Submissions fetched successfully", ErrorStatus.success));
@@ -70,16 +70,21 @@ export const submitTask = ErrorHandler(async (req : Request, res : Response)=> {
 
     const currUser = await User.findById(user?.id);
 
-    const newSubmission = await Submission.create({
-        task: taskId.toString(),
-        student: currUser?.id,
-        fileUrl: path,
-        filePublicId: filename,
-    })
+    try {
+            const newSubmission = await Submission.create({
+            task: taskId.toString(),
+            student: currUser?.id,
+            fileUrl: path,
+            filePublicId: filename,
+        })
+        const newSubmissionPopulated = await Submission.findById(newSubmission._id).populate('task').populate('student');
+        return res.status(201).json(createResponse(newSubmissionPopulated, "Task submitted successfully", ErrorStatus.success));
+    } 
+    catch (error) {
+        return res.status(500).json(createResponse(null, "This task could not be submitted twice , you can resubmit it", ErrorStatus.fail));
+    }
 
-    const newSubmissionPopulated = await Submission.findById(newSubmission._id).populate('task').populate('student');
 
-    return res.status(201).json(createResponse(newSubmissionPopulated, "Task submitted successfully", ErrorStatus.success));
 
 })
 
@@ -163,5 +168,38 @@ export const deleteSubmission = ErrorHandler(async (req : Request, res : Respons
     await Submission.findByIdAndDelete(id);
 
     return res.status(200).json(createResponse(null, "Submission deleted successfully", ErrorStatus.success));
+
+})
+
+// grade a submission by admin after the deadline has passed
+
+export const gradeSubmission = ErrorHandler(async (req : Request, res : Response)=> {
+
+    const {id} = req.params;
+    const {grade,feedback} = req.body;
+
+    if(!id) {
+        return res.status(400).json(createResponse(null, "Submission id is required,please try again", ErrorStatus.fail));
+    }
+
+    const submission = await Submission.findById(id).populate<{task : PopulatedTask}>("task");
+
+    if(!submission) {
+        return res.status(404).json(createResponse(null, "Submission not found", ErrorStatus.fail));
+    }
+
+    if(submission?.task?.deadline && submission?.task?.deadline > new Date()) {
+        return res.status(400).json(createResponse(null, "You cannot grade this submission before the deadline has passed", ErrorStatus.fail));
+    }
+
+    submission.grade = grade;
+    submission.feedback = feedback || "No feedback provided";
+    submission.gradedAt = new Date();
+    submission.status = "graded";
+
+    await submission.save();
+
+    return res.status(200).json(createResponse(submission, "Submission graded successfully", ErrorStatus.success));
+
 
 })
