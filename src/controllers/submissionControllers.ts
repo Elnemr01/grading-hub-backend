@@ -5,8 +5,9 @@ import type { Request, Response, NextFunction } from 'express';
 import { ErrorStatus } from "../utlis/errorStatus.ts";
 import User from "../models/UserSchema.ts";
 import Submission from "../models/SubmissionSchema.ts";
-import type { Payload } from "../types/types.ts";
+import type { Payload, SubmissionFilter } from "../types/types.ts";
 import { deleteFile } from "../utlis/cloundinaryHelpers.ts";
+import mongoose from "mongoose";
 
 
 
@@ -14,14 +15,25 @@ import { deleteFile } from "../utlis/cloundinaryHelpers.ts";
 
 export const getAllSubmissions = ErrorHandler(async (req : Request, res : Response)=> {
 
-    const {limit ,page}=req.query;
+    const {limit ,page,studentId,taskId,status,grade,deadline}=req.query;
     const limitNum = parseInt(limit as string) || 10;
     const pageNum = parseInt(page as string) || 1;
     const skip = (pageNum - 1) * limitNum;
 
-    const currUser = await User.findById(req?.user?.id);
-    const filter : {student :string } | {} = currUser?.role === 'admin' ? {}
-    : {student: currUser?.id.toString()};
+    if(studentId!==undefined && mongoose.isValidObjectId(studentId)===false) {
+        return res.status(400).json(createResponse(null, "Invalid studentId", ErrorStatus.fail));
+    }
+
+    if( taskId!==undefined && mongoose.isValidObjectId(taskId)===false) {
+        return res.status(400).json(createResponse(null, "Invalid taskId", ErrorStatus.fail));
+    }
+
+    const filter : SubmissionFilter = {
+        studentId: studentId || undefined,
+        taskId : taskId || undefined,
+        status: status || undefined,
+        grade: grade || undefined,
+    }
 
     const submissions = await Submission.find(filter).populate('task')
     .populate('student').skip(skip).limit(limitNum);
@@ -118,7 +130,7 @@ export const resubmitTask = ErrorHandler(async (req : Request, res : Response)=>
     }, {new: false});
 
     const deletedFile = await deleteFile(oldSubmission?.filePublicId as string);
-    
+
     const updated = await Submission.findById(oldSubmission?._id)
         .populate("task", "title deadline maxGrade")
         .populate("student", "name email studentId");
@@ -127,5 +139,29 @@ export const resubmitTask = ErrorHandler(async (req : Request, res : Response)=>
 
 
     return res.status(200).json(createResponse(updated, "Task resubmitted successfully", ErrorStatus.success));
+
+})
+
+// delete a submission by id
+
+export const deleteSubmission = ErrorHandler(async (req : Request, res : Response)=> {
+
+    const {id} = req.params;
+
+    if(!id) {
+        return res.status(400).json(createResponse(null, "Submission id is required,please try again", ErrorStatus.fail));
+    }
+
+    const submission = await Submission.findById(id);
+
+    if(!submission) {
+        return res.status(404).json(createResponse(null, "Submission not found", ErrorStatus.fail));
+    }
+
+    await deleteFile(submission.filePublicId);
+
+    await Submission.findByIdAndDelete(id);
+
+    return res.status(200).json(createResponse(null, "Submission deleted successfully", ErrorStatus.success));
 
 })

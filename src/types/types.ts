@@ -19,3 +19,10 @@ export type fileType = {
     mimetype: string;
     size: number;
 }
+
+export type SubmissionFilter = {
+    studentId?: string;
+    taskId?: string;
+    status?: string;
+    grade?: number;
+} | {}
