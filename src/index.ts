@@ -3,6 +3,7 @@ configDotenv();
 import './config/cloudinary.ts';
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import express from 'express';
+import './types/express.d.ts'
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { corsConfig } from './config/cors.ts';
