@@ -11,7 +11,10 @@ export const validateToken=(req: Request, res: Response, next: NextFunction) => 
 
     try{
         const decoded=jwt.verify(token,process.env.JWT_SECRET as string) as JwtPayload;
-        req.user=decoded;
+        req.user={
+            email: decoded?.email,
+            id: decoded?.id,
+        };
         next();
     }catch(err){
         return res.status(401).json(createResponse(null, req.t('unauthorized'), ErrorStatus.fail));
