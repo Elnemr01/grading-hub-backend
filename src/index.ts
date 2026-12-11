@@ -11,6 +11,7 @@ import { rateLimitOpts } from './config/rateLimit.ts';
 import router from './routers/index.ts';
 import type { AppError } from './types/types.ts';
 import connectDB from './config/connectDB.ts';
+import { i18nMiddleware } from './config/i18n.ts';
 
 
 
@@ -24,6 +25,7 @@ const app=express();
 
 app.use(express.json());
 app.set('trust proxy',1)
+app.use(i18nMiddleware);
 app.use(cookieParser())
 app.use(cors(corsConfig));
 app.use(rateLimit(rateLimitOpts))
@@ -32,14 +34,14 @@ app.use('/api',router);
 
 
 app.use("*splat",(req,res)=> {
-    res.status(404).json({ message: "Route not found" });
+    res.status(404).json({ message: req.t('routeNotFound') });
 })
 
 
 app.use((error : AppError, req:Request, res:Response, next:NextFunction) => {
     res.status(error.statusCode || 500).json({
-        status: 'Error From Error Handler',
-        message: error.message || 'Internal Server Error',
+        status: req.t('errorFromHandler'),
+        message: error.message || req.t('internalServerError'),
     });
 });
 

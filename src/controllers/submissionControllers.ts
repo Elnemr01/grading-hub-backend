@@ -21,11 +21,11 @@ export const getAllSubmissions = ErrorHandler(async (req : Request, res : Respon
     const skip = (pageNum - 1) * limitNum;
 
     if(studentId!==undefined && mongoose.isValidObjectId(studentId)===false) {
-        return res.status(400).json(createResponse(null, "Invalid studentId", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('invalidStudentId'), ErrorStatus.fail));
     }
 
     if( taskId!==undefined && mongoose.isValidObjectId(taskId)===false) {
-        return res.status(400).json(createResponse(null, "Invalid taskId", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('invalidTaskId'), ErrorStatus.fail));
     }
 
     const filter : SubmissionFilter = {
@@ -38,7 +38,7 @@ export const getAllSubmissions = ErrorHandler(async (req : Request, res : Respon
     const submissions = await Submission.find().populate('task')
     .populate('student').skip(skip).limit(limitNum);
 
-    return res.status(200).json(createResponse(submissions, "Submissions fetched successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(submissions, req.t('submissionsFetchedSuccess'), ErrorStatus.success));
 
 })
 
@@ -51,21 +51,21 @@ export const submitTask = ErrorHandler(async (req : Request, res : Response)=> {
     const user=req.user as Payload;
 
     if(!taskId ) {
-        return res.status(400).json(createResponse(null, "Task is required,please try again", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('taskRequired'), ErrorStatus.fail));
     }
 
     if(!path || !filename) {
-        return res.status(400).json(createResponse(null, "An Error occurred while uploading the file", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('uploadError'), ErrorStatus.fail));
     }
 
     const task = await Task.findById(taskId);
 
     if(!task) {
-        return res.status(404).json(createResponse(null, "Task not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('taskNotFound'), ErrorStatus.fail));
     }
 
     if(task.deadline && task.deadline < new Date()) {
-        return res.status(400).json(createResponse(null, "Task deadline has passed, you cannot submit this task", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('deadlinePassedSubmit'), ErrorStatus.fail));
     }
 
     const currUser = await User.findById(user?.id);
@@ -78,10 +78,10 @@ export const submitTask = ErrorHandler(async (req : Request, res : Response)=> {
             filePublicId: filename,
         })
         const newSubmissionPopulated = await Submission.findById(newSubmission._id).populate('task').populate('student');
-        return res.status(201).json(createResponse(newSubmissionPopulated, "Task submitted successfully", ErrorStatus.success));
+        return res.status(201).json(createResponse(newSubmissionPopulated, req.t('taskSubmittedSuccess'), ErrorStatus.success));
     } 
     catch (error) {
-        return res.status(500).json(createResponse(null, "This task could not be submitted twice , you can resubmit it", ErrorStatus.fail));
+        return res.status(500).json(createResponse(null, req.t('alreadySubmitted'), ErrorStatus.fail));
     }
 
 
@@ -93,7 +93,7 @@ export const submitTask = ErrorHandler(async (req : Request, res : Response)=> {
 export const resubmitTask = ErrorHandler(async (req : Request, res : Response)=> {
 
     if(!req.file) {
-        return res.status(400).json(createResponse(null, "An Error occurred while uploading the file", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('uploadError'), ErrorStatus.fail));
     }
 
 
@@ -102,25 +102,25 @@ export const resubmitTask = ErrorHandler(async (req : Request, res : Response)=>
     const user=req.user as Payload;
 
     if(!taskId ) {
-        return res.status(400).json(createResponse(null, "Task is required,please try again", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('taskRequired'), ErrorStatus.fail));
     }
 
 
     const task = await Task.findById(taskId);
 
     if(!task) {
-        return res.status(404).json(createResponse(null, "Task not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('taskNotFound'), ErrorStatus.fail));
     }
 
     if(task.deadline && task.deadline < new Date()) {
-        return res.status(400).json(createResponse(null, "Task deadline has passed, you cannot resubmit this task", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('deadlinePassedResubmit'), ErrorStatus.fail));
     }
 
 
     const existingSubmission = await Submission.findOne({task: taskId.toString(), student: user?.id});
 
     if(!existingSubmission) {
-        return res.status(404).json(createResponse(null, "You have not submitted this task yet, please submit it first", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('notSubmittedYet'), ErrorStatus.fail));
     }
 
 
@@ -143,7 +143,7 @@ export const resubmitTask = ErrorHandler(async (req : Request, res : Response)=>
 
 
 
-    return res.status(200).json(createResponse(updated, "Task resubmitted successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(updated, req.t('taskResubmittedSuccess'), ErrorStatus.success));
 
 })
 
@@ -154,20 +154,20 @@ export const deleteSubmission = ErrorHandler(async (req : Request, res : Respons
     const {id} = req.params;
 
     if(!id) {
-        return res.status(400).json(createResponse(null, "Submission id is required,please try again", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('submissionIdRequired'), ErrorStatus.fail));
     }
 
     const submission = await Submission.findById(id);
 
     if(!submission) {
-        return res.status(404).json(createResponse(null, "Submission not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('submissionNotFound'), ErrorStatus.fail));
     }
 
     await deleteFile(submission.filePublicId);
 
     await Submission.findByIdAndDelete(id);
 
-    return res.status(200).json(createResponse(null, "Submission deleted successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(null, req.t('submissionDeletedSuccess'), ErrorStatus.success));
 
 })
 
@@ -179,27 +179,27 @@ export const gradeSubmission = ErrorHandler(async (req : Request, res : Response
     const {grade,feedback} = req.body;
 
     if(!id) {
-        return res.status(400).json(createResponse(null, "Submission id is required,please try again", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('submissionIdRequired'), ErrorStatus.fail));
     }
 
     const submission = await Submission.findById(id).populate<{task : PopulatedTask}>("task");
 
     if(!submission) {
-        return res.status(404).json(createResponse(null, "Submission not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('submissionNotFound'), ErrorStatus.fail));
     }
 
     if(submission?.task?.deadline && submission?.task?.deadline > new Date()) {
-        return res.status(400).json(createResponse(null, "You cannot grade this submission before the deadline has passed", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('cannotGradeBeforeDeadline'), ErrorStatus.fail));
     }
 
     submission.grade = grade;
-    submission.feedback = feedback || "No feedback provided";
+    submission.feedback = feedback || req.t('noFeedbackProvided');
     submission.gradedAt = new Date();
     submission.status = "graded";
 
     await submission.save();
 
-    return res.status(200).json(createResponse(submission, "Submission graded successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(submission, req.t('submissionGradedSuccess'), ErrorStatus.success));
 
 
 })

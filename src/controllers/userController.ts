@@ -16,7 +16,7 @@ export const userRegister=ErrorHandler(async(req: Request, res: Response, next: 
 
     const oldUser=await User.findOne({ email });
     if(oldUser){
-        return res.status(400).json(createResponse(null, "User already exists", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('userAlreadyExists'), ErrorStatus.fail));
     }
 
     const hashedPassword=await bcrypt.hash(password,10);
@@ -29,7 +29,7 @@ export const userRegister=ErrorHandler(async(req: Request, res: Response, next: 
 
 
 
-    return res.status(201).json(createResponse(createdUser, "User registered successfully", ErrorStatus.success));
+    return res.status(201).json(createResponse(createdUser, req.t('userRegisteredSuccess'), ErrorStatus.success));
 
 
 })
@@ -39,21 +39,21 @@ export const userLogin=ErrorHandler(async(req,res,next)=> {
     const { email, password }=req.body;
     const oldUser=await User.findOne({ email });
     if(!oldUser){
-        return res.status(400).json(createResponse(null, "User Not Found", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('userNotFound'), ErrorStatus.fail));
     }
     const isPasswordCorrect=await bcrypt.compare(password, oldUser.password);
     if(!isPasswordCorrect){
-        return res.status(400).json(createResponse(null, "Invalid Credentials", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('invalidCredentials'), ErrorStatus.fail));
     }
 
     const currentUser=await User.findOne({ email }).select("-password");
     if(!currentUser){
-        return res.status(400).json(createResponse(null, "User Not Found", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('userNotFound'), ErrorStatus.fail));
     }
     const token=generateToken({ id: currentUser._id.toString(), email: currentUser.email });
     setAuthCookie(res, token);
 
-    return res.status(200).json(createResponse(currentUser, "User logged in successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(currentUser, req.t('userLoggedInSuccess'), ErrorStatus.success));
 
 
 })
@@ -63,6 +63,6 @@ export const userLogout=ErrorHandler(async(req,res,next)=> {
 
     res.clearCookie("token", cookieOptions);
 
-    return res.status(200).json(createResponse(null, "User logged out successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(null, req.t('userLoggedOutSuccess'), ErrorStatus.success));
 
 })

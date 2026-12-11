@@ -5,6 +5,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { ErrorStatus } from "../utlis/errorStatus.ts";
 import User from "../models/UserSchema.ts";
 import type { JwtPayload } from "jsonwebtoken";
+import Submission from "../models/SubmissionSchema.ts";
 
 
 
@@ -22,7 +23,7 @@ export const createTask = ErrorHandler(async (req: Request, res: Response) => {
     });
 
 
-    res.status(201).json(createResponse(task, "Task created successfully", ErrorStatus.success));
+    res.status(201).json(createResponse(task, req.t('taskCreatedSuccess'), ErrorStatus.success));
 
 })
 
@@ -32,7 +33,7 @@ export const editTask = ErrorHandler(async (req: Request, res: Response) => {
     const {id} = req.params;
 
     if(!id) {
-        return res.status(400).json(createResponse(null, "Task id is required", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('taskIdRequired'), ErrorStatus.fail));
     }
 
     const {title, description, deadline, maxGrade} = req.body;
@@ -40,7 +41,7 @@ export const editTask = ErrorHandler(async (req: Request, res: Response) => {
     const oldTask = await Task.findById(id);
 
     if(!oldTask) {
-        return res.status(404).json(createResponse(null, "Task not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('taskNotFound'), ErrorStatus.fail));
     }
 
     const updatedTask = await Task.findByIdAndUpdate(id, {
@@ -50,7 +51,7 @@ export const editTask = ErrorHandler(async (req: Request, res: Response) => {
         maxGrade
     }, {new: true});
 
-    return res.status(200).json(createResponse(updatedTask, "Task updated successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(updatedTask, req.t('taskUpdatedSuccess'), ErrorStatus.success));
 
 
 
@@ -62,26 +63,39 @@ export const deleteTask = ErrorHandler(async (req: Request, res: Response) => {
     const {id} = req.params;
 
     if(!id) {
-        return res.status(400).json(createResponse(null, "Task id is required", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('taskIdRequired'), ErrorStatus.fail));
     }
 
     const oldTask = await Task.findById(id);
 
     if(!oldTask) {
-        return res.status(404).json(createResponse(null, "Task not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('taskNotFound'), ErrorStatus.fail));
     }
 
     // check if task has submissions
 
-    if(1) {
-        const taskMarkedToDelete = await Task.findByIdAndUpdate(id, {
-            isDeleted: true
-        }, {new: true});
-        return res.status(400).json(createResponse(null, "Task has submissions, cannot delete", ErrorStatus.fail));
+    const taskSubmissions = await Submission.find({task: id});
+
+    if(taskSubmissions.length > 0) {
+        if(oldTask.deadline < new Date()) {
+            return res.status(400).json(createResponse(null, req.t('taskHasSubmissionsAndDeadlinePassed'), ErrorStatus.fail));
+        }
+        else {
+            try {
+                const taskMarkedToDelete = await Task.findByIdAndUpdate(id, {
+                    isDeleted: true
+                }, {new: true});
+                await Submission.deleteMany({task: id});
+                return res.status(200).json(createResponse(null, req.t('taskMarkedToDelete'), ErrorStatus.success));
+
+            }catch (error) {
+                return res.status(500).json(createResponse(null, req.t('taskDeletionError'), ErrorStatus.fail));
+            }
+        }
     }
     else {
         await Task.findByIdAndDelete(id);
-        return res.status(200).json(createResponse(null, "Task deleted successfully", ErrorStatus.success));
+        return res.status(200).json(createResponse(null, req.t('taskDeletedSuccess'), ErrorStatus.success));
     }
 
 
@@ -106,11 +120,11 @@ export const getAllTasks = ErrorHandler(async (req: Request, res: Response) => {
     
     if(userRole?.role === "admin") {
         const tasks = await Task.find().skip(skip).limit(taskLimit);
-        return res.status(200).json(createResponse(tasks, "Tasks fetched successfully", ErrorStatus.success));
+        return res.status(200).json(createResponse(tasks, req.t('tasksFetchedSuccess'), ErrorStatus.success));
     }
     else {
         const tasks = await Task.find({isDeleted: false}).skip(skip).limit(taskLimit);
-        return res.status(200).json(createResponse(tasks, "Tasks fetched successfully", ErrorStatus.success));
+        return res.status(200).json(createResponse(tasks, req.t('tasksFetchedSuccess'), ErrorStatus.success));
     }
     
 
@@ -122,15 +136,15 @@ export const getTaskById = ErrorHandler(async (req: Request, res: Response) => {
     const {id} = req.params;
 
     if(!id) {
-        return res.status(400).json(createResponse(null, "Task id is required", ErrorStatus.fail));
+        return res.status(400).json(createResponse(null, req.t('taskIdRequired'), ErrorStatus.fail));
     }
 
     const task = await Task.findById(id);
 
     if(!task) {
-        return res.status(404).json(createResponse(null, "Task not found", ErrorStatus.fail));
+        return res.status(404).json(createResponse(null, req.t('taskNotFound'), ErrorStatus.fail));
     }
 
-    return res.status(200).json(createResponse(task, "Task fetched successfully", ErrorStatus.success));
+    return res.status(200).json(createResponse(task, req.t('taskFetchedSuccess'), ErrorStatus.success));
 })
 

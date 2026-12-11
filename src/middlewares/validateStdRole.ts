@@ -12,13 +12,13 @@ export const validateStdRole = async (req: Request, res: Response, next: NextFun
     const decoded = req.user;
 
     if(!decoded) {
-        return res.status(401).json(createResponse(null, "Unauthorized", ErrorStatus.fail));
+        return res.status(401).json(createResponse(null, req.t('unauthorized'), ErrorStatus.fail));
     }
 
     const user = await User.findById(decoded.id);
 
     if(user?.role !== "student") {
-        return res.status(403).json(createResponse(null, "Forbidden: You do not have the required role", ErrorStatus.fail));
+        return res.status(403).json(createResponse(null, req.t('forbiddenRole'), ErrorStatus.fail));
     }
 
     next();
