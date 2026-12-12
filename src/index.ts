@@ -26,12 +26,13 @@ const app=express();
 
 app.use(express.json());
 app.set('trust proxy',1)
-app.use(i18nMiddleware);
 app.use(cookieParser())
 app.use(cors(corsConfig));
 app.use(rateLimit(rateLimitOpts))
+app.use(i18nMiddleware);
 
 app.use('/api',router);
+
 
 
 app.use("*splat",(req,res)=> {
